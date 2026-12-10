@@ -45,6 +45,17 @@
   .log{font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
   .who{color:var(--mut);font-size:12px}
   .login{text-align:center;padding:40px 16px}
+  .board{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+  .col{flex:0 0 80%;max-width:300px;border-radius:14px;padding:10px;scroll-snap-align:start;background:#ecebe6;min-height:120px}
+  .col.out{background:#fbe6e6}
+  .col.low{background:#fff1d9}
+  .col.ok{background:#e4f2ea}
+  .col h4{margin:2px 2px 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+  .col h4 span:last-child{background:rgba(0,0,0,.08);border-radius:99px;padding:1px 9px;font-size:13px}
+  .mini{background:#fff;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .mini .thumb{width:40px;height:40px;font-size:20px;border-radius:10px}
+  .btn.tiny{width:34px;height:34px;padding:0;font-size:18px;border-radius:50%;background:#eef4f0;color:var(--pri);flex:none}
+  .btn.tiny.minus{background:#fbeeee;color:var(--bad)}
   .preview{display:flex;align-items:center;gap:10px;margin-top:8px}
   .preview img.thumb{width:72px;height:72px}
 </style>
@@ -127,6 +138,8 @@ let state = { items: [], logs: [] };
 let view = "stock", cat = "ทั้งหมด", q = "";
 let who = localStorage.getItem("who-name") || "";
 let cloud = null;
+let layout = localStorage.getItem("layout") || "list";
+let groupBy = localStorage.getItem("groupBy") || "status";
 
 function persist() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} }
 function loadLocal() { try { state = JSON.parse(localStorage.getItem(LS)) || state; } catch {} }
@@ -231,6 +244,45 @@ const thumb = it => it.img
   ? `<img class="thumb" src="${it.img}" alt="">`
   : `<div class="thumb">${esc(it.icon || "📦")}</div>`;
 
+// ===== บอร์ดแบบ kanban =====
+function toolbar() {
+  return `<div class="chips" style="margin-bottom:4px">
+    <button class="chip ${layout === "list" ? "on" : ""}" data-layout="list">📋 รายการ</button>
+    <button class="chip ${layout === "board" ? "on" : ""}" data-layout="board">🗂 บอร์ด</button>
+    ${layout === "board" ? `
+      <button class="chip ${groupBy === "status" ? "on" : ""}" data-group="status">ตามสถานะ</button>
+      <button class="chip ${groupBy === "loc" ? "on" : ""}" data-group="loc">ตามที่เก็บ</button>` : ""}
+  </div>`;
+}
+const miniCard = it => `
+  <div class="mini">
+    ${thumb(it)}
+    <div class="grow" data-edit="${it.id}" style="cursor:pointer">
+      <div class="name">${esc(it.name)}</div>
+      <div class="meta">${it.qty} ${esc(it.unit || "")}</div>
+    </div>
+    <button class="btn tiny minus" data-chg="${it.id}" data-d="-1" aria-label="ตัดออก">−</button>
+    <button class="btn tiny" data-chg="${it.id}" data-d="1" aria-label="เติม">+</button>
+  </div>`;
+function renderBoard(list) {
+  let cols;
+  if (groupBy === "loc") {
+    const locs = [...new Set(list.map(i => i.loc || "ไม่ระบุ"))].sort((a, b) => a.localeCompare(b, "th"));
+    cols = locs.map(l => ({ title: l, cls: "", items: list.filter(i => (i.loc || "ไม่ระบุ") === l) }));
+  } else {
+    cols = [
+      { title: "หมดแล้ว", cls: "out", items: list.filter(i => i.qty <= 0) },
+      { title: "ต้องซื้อ", cls: "low", items: list.filter(i => i.qty > 0 && needsBuy(i)) },
+      { title: "พอ", cls: "ok", items: list.filter(i => i.qty > 0 && !needsBuy(i)) },
+    ];
+  }
+  return `<div class="board">${cols.map(c => `
+    <div class="col ${c.cls}">
+      <h4><span>${esc(c.title)}</span><span>${c.items.length}</span></h4>
+      ${c.items.length ? c.items.map(miniCard).join("") : `<div class="meta" style="text-align:center;padding:14px 0">ว่าง</div>`}
+    </div>`).join("")}</div>`;
+}
+
 // ===== แสดงผล =====
 function render() {
   $("#who").textContent = cloud ? who : (who ? `ผู้ใช้: ${who}` : "");
@@ -251,8 +303,9 @@ function renderStock(cats) {
     .sort((a, b) => (needsBuy(b) - needsBuy(a)) || a.name.localeCompare(b.name, "th"));
   $("#app").innerHTML = `
     <div class="bar"><input id="search" placeholder="ค้นหาของ..." value="${esc(q)}"></div>
+    ${toolbar()}
     <div class="chips">${["ทั้งหมด", ...cats].map(c => `<button class="chip ${c === cat ? "on" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
-    ${list.length ? list.map(it => `
+    ${layout === "board" ? renderBoard(list) : list.length ? list.map(it => `
       <div class="card">
         <div class="row">
           ${thumb(it)}
@@ -310,6 +363,8 @@ document.addEventListener("click", async e => {
     if (it.want) await upsert({ ...state.items.find(i => i.id === it.id), want: false });
     return;
   }
+  if (t.dataset.layout) { layout = t.dataset.layout; localStorage.setItem("layout", layout); render(); return; }
+  if (t.dataset.group) { groupBy = t.dataset.group; localStorage.setItem("groupBy", groupBy); render(); return; }
   if (t.id === "addBtn") { openForm(null); return; }
   if (t.id === "clearBtn") { await clearAll(); return; }
   if (t.id === "seedBtn") {
