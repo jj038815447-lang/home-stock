@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ของในบ้าน</title>
+<style>
+  :root{--bg:#f6f5f2;--card:#fff;--ink:#222;--mut:#777;--line:#e5e2dc;--pri:#2f7d5b;--warn:#c77700;--bad:#c23b3b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Sarabun","Noto Sans Thai",sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+  header{position:sticky;top:0;background:var(--pri);color:#fff;padding:12px 14px;z-index:5}
+  header h1{margin:0;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  header small{opacity:.85;font-weight:400}
+  nav{display:flex;gap:6px;margin-top:10px}
+  nav button{flex:1;padding:8px;border:0;border-radius:8px;background:rgba(255,255,255,.18);color:#fff;font-size:14px}
+  nav button.on{background:#fff;color:var(--pri);font-weight:600}
+  main{padding:12px;max-width:640px;margin:auto;padding-bottom:90px}
+  .bar{display:flex;gap:8px;margin-bottom:10px}
+  input,select,textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+  .chip{white-space:nowrap;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:14px}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .row{display:flex;align-items:center;gap:10px}
+  .grow{flex:1;min-width:0}
+  .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .meta{font-size:13px;color:var(--mut);margin-top:2px}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;margin-right:4px;background:#eee}
+  .tag.warn{background:#fff1d6;color:var(--warn)}
+  .tag.bad{background:#fde3e3;color:var(--bad)}
+  .qty{font-size:20px;font-weight:700;min-width:56px;text-align:center}
+  .qty small{display:block;font-size:11px;color:var(--mut);font-weight:400}
+  .btn{border:0;border-radius:10px;padding:10px 14px;font-size:16px;background:var(--pri);color:#fff;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.round{width:46px;height:46px;padding:0;font-size:22px;border-radius:50%;background:#eef4f0;color:var(--pri)}
+  .btn.round.minus{background:#fbeeee;color:var(--bad)}
+  .btn.sm{padding:6px 10px;font-size:13px}
+  .empty{text-align:center;color:var(--mut);padding:30px 10px}
+  .fab{position:fixed;right:16px;bottom:18px;width:58px;height:58px;border-radius:50%;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  dialog{border:0;border-radius:14px;padding:18px;width:min(420px,92vw)}
+  dialog::backdrop{background:rgba(0,0,0,.35)}
+  dialog label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+  .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+  .log{font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .who{color:var(--mut);font-size:12px}
+  .login{text-align:center;padding:40px 16px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span>🏠 ของในบ้าน</span><small id="who"></small></h1>
+  <nav>
+    <button data-view="stock" class="on">ของในบ้าน</button>
+    <button data-view="buy">ต้องซื้อ</button>
+    <button data-view="log">ประวัติ</button>
+  </nav>
+</header>
+
+<main>
+  <div id="app"></div>
+</main>
+
+<button class="btn fab" id="addBtn" aria-label="เพิ่มของ">+</button>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h3 id="dlgTitle" style="margin:0 0 6px">เพิ่มของ</h3>
+    <label>ชื่อของ</label>
+    <input name="name" required placeholder="เช่น ทิชชู่, ไข่ไก่">
+    <div class="row">
+      <div class="grow"><label>หมวด</label><input name="cat" list="cats" placeholder="อาหาร"></div>
+      <div class="grow"><label>ที่เก็บ</label><input name="loc" placeholder="ตู้เย็น"></div>
+    </div>
+    <div class="row">
+      <div class="grow"><label>จำนวนที่มี</label><input name="qty" type="number" min="0" value="0" required></div>
+      <div class="grow"><label>หน่วย</label><input name="unit" placeholder="ชิ้น"></div>
+    </div>
+    <div class="row">
+      <div class="grow"><label>เหลือเท่าไรให้ซื้อ</label><input name="min" type="number" min="0" value="1"></div>
+      <div class="grow"><label>วันหมดอายุ</label><input name="exp" type="date"></div>
+    </div>
+    <datalist id="cats"></datalist>
+    <div class="actions">
+      <button class="btn ghost" value="cancel" type="submit" formnovalidate>ยกเลิก</button>
+      <button class="btn" id="saveBtn" value="ok" type="submit">บันทึก</button>
+    </div>
+    <div class="actions" id="delWrap" style="display:none">
+      <button class="btn ghost sm" type="button" id="delBtn" style="color:var(--bad)">ลบรายการนี้</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+// ===== ตั้งค่า =====
+// ถ้าต้องการซิงก์สองคนผ่านอินเทอร์เน็ต ให้วาง firebaseConfig ตรงนี้ (จากหน้า Project settings ใน Firebase)
+// ถ้าเป็น null จะเก็บข้อมูลในเครื่องแต่ละเครื่องแทน
+const CFG = {
+  apiKey: "AIzaSyArilbh3G4PXxK_EiNWMZ90ls7iJNsMAuM",
+  authDomain: "home-stock-50e61.firebaseapp.com",
+  projectId: "home-stock-50e61",
+  storageBucket: "home-stock-50e61.firebasestorage.app",
+  messagingSenderId: "1027045280191",
+  appId: "1:1027045280191:web:ff84475f409fd213f3b90a"
+};
+const HOUSE = "our-home";
+
+// ===== สถานะ =====
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const LS = "household-stock-v1";
+let state = { items: [], logs: [] };
+let view = "stock", cat = "ทั้งหมด", q = "";
+let who = localStorage.getItem("who-name") || "";
+let cloud = null;
+
+function persist() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} }
+function loadLocal() { try { state = JSON.parse(localStorage.getItem(LS)) || state; } catch {} }
+
+// ===== Firebase (ถ้ามี CFG) =====
+if (CFG) {
+  const app = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const auth = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+  const fs = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  const a = app.initializeApp(CFG);
+  const au = auth.getAuth(a);
+  const dbf = fs.getFirestore(a);
+  cloud = { auth, au, fs, dbf };
+  auth.onAuthStateChanged(au, u => {
+    if (u) { who = u.displayName || u.email || "ไม่ระบุ"; startSync(); }
+    else { renderLogin(); }
+  });
+} else {
+  loadLocal();
+  if (!who) { who = prompt("ชื่อของคุณ (เช่น เรา / แฟน)") || "ฉัน"; localStorage.setItem("who-name", who); }
+  render();
+}
+
+function col(name) { return cloud.fs.collection(cloud.dbf, "households", HOUSE, name); }
+function startSync() {
+  const { fs } = cloud;
+  fs.onSnapshot(col("items"), s => { state.items = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); });
+  fs.onSnapshot(fs.query(col("logs"), fs.orderBy("at", "desc"), fs.limit(120)), s => {
+    state.logs = s.docs.map(d => ({ id: d.id, ...d.data() })); render();
+  });
+}
+function renderLogin() {
+  $("#app").innerHTML = `<div class="login"><p>เข้าสู่ระบบด้วยบัญชี Google เพื่อดูข้อมูลร่วมกัน</p>
+    <button class="btn" id="gBtn">เข้าสู่ระบบด้วย Google</button></div>`;
+  $("#gBtn").onclick = async () => {
+    try { await cloud.auth.signInWithPopup(cloud.au, new cloud.auth.GoogleAuthProvider()); }
+    catch (e) { $("#app").insertAdjacentHTML("beforeend", `<p>เข้าสู่ระบบไม่สำเร็จ: ${esc(e.message)}</p>`); }
+  };
+}
+
+// ===== การเปลี่ยนแปลงข้อมูล =====
+async function upsert(item) {
+  if (cloud) { const { fs, dbf } = cloud; return fs.setDoc(fs.doc(dbf, "households", HOUSE, "items", item.id), item); }
+  const i = state.items.findIndex(x => x.id === item.id);
+  if (i >= 0) state.items[i] = item; else state.items.push(item);
+  persist(); render();
+}
+async function removeItem(id) {
+  if (cloud) { const { fs, dbf } = cloud; return fs.deleteDoc(fs.doc(dbf, "households", HOUSE, "items", id)); }
+  state.items = state.items.filter(x => x.id !== id); persist(); render();
+}
+async function change(id, delta) {
+  const it = state.items.find(x => x.id === id); if (!it) return;
+  const log = { itemId: id, name: it.name, delta, who, at: new Date().toISOString() };
+  if (cloud) {
+    const { fs, dbf } = cloud;
+    await fs.updateDoc(fs.doc(dbf, "households", HOUSE, "items", id), { qty: fs.increment(delta) });
+    await fs.addDoc(col("logs"), log);
+  } else {
+    it.qty = Math.max(0, it.qty + delta);
+    state.logs.unshift({ id: uid(), ...log }); state.logs = state.logs.slice(0, 300);
+    persist(); render();
+  }
+}
+
+// ===== คำนวณ =====
+const NOW = () => new Date().toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((new Date(a) - new Date(b)) / 864e5);
+function dailyUse(id) {
+  const since = Date.now() - 14 * 864e5;
+  const used = state.logs.filter(l => l.itemId === id && l.delta < 0 && new Date(l.at) >= since)
+    .reduce((s, l) => s - l.delta, 0);
+  return used / 14;
+}
+function needsBuy(it) { return it.qty <= (it.min ?? 0) || it.want; }
+function expTag(it) {
+  if (!it.exp) return "";
+  const d = daysBetween(it.exp, NOW());
+  if (d < 0) return `<span class="tag bad">หมดอายุแล้ว</span>`;
+  if (d <= 7) return `<span class="tag warn">อีก ${d} วันหมดอายุ</span>`;
+  return "";
+}
+function runOutTag(it) {
+  const r = dailyUse(it.id);
+  if (r <= 0 || it.qty <= 0) return "";
+  const days = Math.floor(it.qty / r);
+  return `<span class="tag">คาดว่าจะหมดใน ~${days} วัน</span>`;
+}
+
+// ===== แสดงผล =====
+function render() {
+  if (!cloud) $("#who").textContent = who ? `ผู้ใช้: ${who}` : "";
+  else $("#who").textContent = who;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  $("#addBtn").style.display = view === "log" ? "none" : "";
+  const cats = [...new Set(state.items.map(i => i.cat).filter(Boolean))].sort();
+  $("#cats").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
+
+  if (view === "stock") renderStock(cats);
+  else if (view === "buy") renderBuy();
+  else renderLog();
+}
+
+function renderStock(cats) {
+  const list = state.items
+    .filter(i => (cat === "ทั้งหมด" || i.cat === cat))
+    .filter(i => !q || (i.name + " " + (i.loc || "")).toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => (needsBuy(b) - needsBuy(a)) || a.name.localeCompare(b.name, "th"));
+  $("#app").innerHTML = `
+    <div class="bar"><input id="search" placeholder="ค้นหาของ..." value="${esc(q)}"></div>
+    <div class="chips">${["ทั้งหมด", ...cats].map(c => `<button class="chip ${c === cat ? "on" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    ${list.length ? list.map(it => `
+      <div class="card">
+        <div class="row">
+          <div class="grow" data-edit="${it.id}" style="cursor:pointer">
+            <div class="name">${esc(it.name)}</div>
+            <div class="meta">${esc(it.loc || "")}${it.loc && it.cat ? " · " : ""}${esc(it.cat || "")}</div>
+            <div style="margin-top:4px">
+              ${needsBuy(it) ? `<span class="tag bad">ต้องซื้อ</span>` : ""}${expTag(it)}${runOutTag(it)}
+            </div>
+          </div>
+          <button class="btn round minus" data-chg="${it.id}" data-d="-1" aria-label="ตัดออก">−</button>
+          <div class="qty">${it.qty}<small>${esc(it.unit || "")}</small></div>
+          <button class="btn round" data-chg="${it.id}" data-d="1" aria-label="เติม">+</button>
+        </div>
+      </div>`).join("") : `<div class="empty">ยังไม่มีของ กด + เพื่อเพิ่ม</div>`}`;
+  $("#search").oninput = e => { q = e.target.value; renderStock(cats); $("#search").focus(); };
+}
+
+function renderBuy() {
+  const list = state.items.filter(needsBuy).sort((a, b) => a.name.localeCompare(b.name, "th"));
+  $("#app").innerHTML = list.length ? list.map(it => {
+    const suggest = Math.max(1, (it.min ?? 0) * 2 - it.qty);
+    return `<div class="card"><div class="row">
+      <div class="grow"><div class="name">${esc(it.name)}</div>
+        <div class="meta">มี ${it.qty} ${esc(it.unit || "")} · ควรมีอย่างน้อย ${it.min ?? 0}${it.want ? " · ใส่เองไว้" : ""}</div></div>
+      <input type="number" min="1" value="${suggest}" data-buyqty="${it.id}" style="width:70px">
+      <button class="btn sm" data-bought="${it.id}">ซื้อแล้ว</button>
+    </div></div>`;
+  }).join("") : `<div class="empty">ไม่มีของที่ต้องซื้อ 🎉</div>`;
+}
+
+function renderLog() {
+  $("#app").innerHTML = state.logs.length ? state.logs.slice(0, 100).map(l => `
+    <div class="log">${l.delta > 0 ? "➕" : "➖"} <b>${esc(l.name)}</b> ${l.delta > 0 ? "+" : ""}${l.delta}
+      <div class="who">${esc(l.who)} · ${new Date(l.at).toLocaleString("th-TH")}</div></div>`).join("")
+    : `<div class="empty">ยังไม่มีประวัติ</div>`;
+}
+
+// ===== อีเวนต์ =====
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button, [data-edit]");
+  if (!t) return;
+  if (t.dataset.view) { view = t.dataset.view; render(); return; }
+  if (t.dataset.cat) { cat = t.dataset.cat; render(); return; }
+  if (t.dataset.chg) { await change(t.dataset.chg, Number(t.dataset.d)); return; }
+  if (t.dataset.edit) { openForm(state.items.find(i => i.id === t.dataset.edit)); return; }
+  if (t.dataset.bought) {
+    const it = state.items.find(i => i.id === t.dataset.bought);
+    const n = Math.max(1, Number(document.querySelector(`[data-buyqty="${it.id}"]`).value) || 1);
+    await change(it.id, n);
+    if (it.want) await upsert({ ...state.items.find(i => i.id === it.id), want: false });
+    return;
+  }
+  if (t.id === "addBtn") openForm(null);
+});
+
+// ===== ฟอร์ม =====
+const dlg = $("#dlg"), form = $("#form");
+let editing = null;
+function openForm(it) {
+  editing = it;
+  $("#dlgTitle").textContent = it ? "แก้ไขรายการ" : "เพิ่มของ";
+  $("#delWrap").style.display = it ? "" : "none";
+  for (const k of ["name", "cat", "loc", "qty", "unit", "min", "exp"]) form.elements[k].value = it?.[k] ?? (k === "qty" ? 0 : k === "min" ? 1 : "");
+  dlg.showModal();
+}
+form.addEventListener("submit", async e => {
+  if (e.submitter?.value !== "ok") { dlg.close(); return; }
+  e.preventDefault();
+  if (!form.reportValidity()) return;
+  const f = form.elements;
+  const item = {
+    id: editing?.id ?? uid(),
+    name: f.name.value.trim(), cat: f.cat.value.trim(), loc: f.loc.value.trim(),
+    qty: Math.max(0, Number(f.qty.value) || 0), unit: f.unit.value.trim(),
+    min: Math.max(0, Number(f.min.value) || 0), exp: f.exp.value || "",
+    want: editing?.want ?? false,
+  };
+  await upsert(item);
+  dlg.close();
+});
+$("#delBtn").onclick = async () => {
+  if (editing && confirm("ลบรายการนี้ใช่ไหม")) { await removeItem(editing.id); dlg.close(); }
+};
+</script>
+</body>
+</html>
