@@ -23,6 +23,7 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
   .row{display:flex;align-items:center;gap:10px}
   .grow{flex:1;min-width:0}
+  .thumb{width:52px;height:52px;border-radius:12px;object-fit:cover;background:#eef4f0;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
   .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .meta{font-size:13px;color:var(--mut);margin-top:2px}
   .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;margin-right:4px;background:#eee}
@@ -44,6 +45,8 @@
   .log{font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
   .who{color:var(--mut);font-size:12px}
   .login{text-align:center;padding:40px 16px}
+  .preview{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .preview img.thumb{width:72px;height:72px}
 </style>
 </head>
 <body>
@@ -80,6 +83,14 @@
       <div class="grow"><label>เหลือเท่าไรให้ซื้อ</label><input name="min" type="number" min="0" value="1"></div>
       <div class="grow"><label>วันหมดอายุ</label><input name="exp" type="date"></div>
     </div>
+    <div class="row">
+      <div class="grow"><label>ไอคอน (อีโมจิ)</label><input name="icon" placeholder="🧻" maxlength="4"></div>
+      <div class="grow"><label>รูปภาพ</label><input type="file" id="photo" accept="image/*"></div>
+    </div>
+    <div class="preview" id="prevWrap">
+      <div id="prevImg"></div>
+      <button class="btn ghost sm" type="button" id="rmImg" style="display:none">ลบรูป</button>
+    </div>
     <datalist id="cats"></datalist>
     <div class="actions">
       <button class="btn ghost" value="cancel" type="submit" formnovalidate>ยกเลิก</button>
@@ -93,7 +104,7 @@
 
 <script type="module">
 // ===== ตั้งค่า =====
-// ถ้าต้องการซิงก์สองคนผ่านอินเทอร์เน็ต ให้วาง firebaseConfig ตรงนี้ (จากหน้า Project settings ใน Firebase)
+// Firebase config ของโปรเจกต์ home-stock
 // ถ้าเป็น null จะเก็บข้อมูลในเครื่องแต่ละเครื่องแทน
 const CFG = {
   apiKey: "AIzaSyArilbh3G4PXxK_EiNWMZ90ls7iJNsMAuM",
@@ -118,7 +129,7 @@ let cloud = null;
 function persist() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} }
 function loadLocal() { try { state = JSON.parse(localStorage.getItem(LS)) || state; } catch {} }
 
-// ===== Firebase (ถ้ามี CFG) =====
+// ===== Firebase =====
 if (CFG) {
   const app = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
   const auth = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
@@ -178,6 +189,18 @@ async function change(id, delta) {
     persist(); render();
   }
 }
+async function clearAll() {
+  if (!confirm("ลบของและประวัติทั้งหมดใช่ไหม ย้อนกลับไม่ได้")) return;
+  if (cloud) {
+    const { fs } = cloud;
+    for (const name of ["items", "logs"]) {
+      const snap = await fs.getDocs(col(name));
+      for (const d of snap.docs) await fs.deleteDoc(d.ref);
+    }
+  } else {
+    state.items = []; state.logs = []; persist(); render();
+  }
+}
 
 // ===== คำนวณ =====
 const NOW = () => new Date().toISOString().slice(0, 10);
@@ -202,11 +225,13 @@ function runOutTag(it) {
   const days = Math.floor(it.qty / r);
   return `<span class="tag">คาดว่าจะหมดใน ~${days} วัน</span>`;
 }
+const thumb = it => it.img
+  ? `<img class="thumb" src="${it.img}" alt="">`
+  : `<div class="thumb">${esc(it.icon || "📦")}</div>`;
 
 // ===== แสดงผล =====
 function render() {
-  if (!cloud) $("#who").textContent = who ? `ผู้ใช้: ${who}` : "";
-  else $("#who").textContent = who;
+  $("#who").textContent = cloud ? who : (who ? `ผู้ใช้: ${who}` : "");
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
   $("#addBtn").style.display = view === "log" ? "none" : "";
   const cats = [...new Set(state.items.map(i => i.cat).filter(Boolean))].sort();
@@ -228,6 +253,7 @@ function renderStock(cats) {
     ${list.length ? list.map(it => `
       <div class="card">
         <div class="row">
+          ${thumb(it)}
           <div class="grow" data-edit="${it.id}" style="cursor:pointer">
             <div class="name">${esc(it.name)}</div>
             <div class="meta">${esc(it.loc || "")}${it.loc && it.cat ? " · " : ""}${esc(it.cat || "")}</div>
@@ -248,6 +274,7 @@ function renderBuy() {
   $("#app").innerHTML = list.length ? list.map(it => {
     const suggest = Math.max(1, (it.min ?? 0) * 2 - it.qty);
     return `<div class="card"><div class="row">
+      ${thumb(it)}
       <div class="grow"><div class="name">${esc(it.name)}</div>
         <div class="meta">มี ${it.qty} ${esc(it.unit || "")} · ควรมีอย่างน้อย ${it.min ?? 0}${it.want ? " · ใส่เองไว้" : ""}</div></div>
       <input type="number" min="1" value="${suggest}" data-buyqty="${it.id}" style="width:70px">
@@ -257,10 +284,13 @@ function renderBuy() {
 }
 
 function renderLog() {
-  $("#app").innerHTML = state.logs.length ? state.logs.slice(0, 100).map(l => `
+  const logs = state.logs.slice(0, 100).map(l => `
     <div class="log">${l.delta > 0 ? "➕" : "➖"} <b>${esc(l.name)}</b> ${l.delta > 0 ? "+" : ""}${l.delta}
-      <div class="who">${esc(l.who)} · ${new Date(l.at).toLocaleString("th-TH")}</div></div>`).join("")
-    : `<div class="empty">ยังไม่มีประวัติ</div>`;
+      <div class="who">${esc(l.who)} · ${new Date(l.at).toLocaleString("th-TH")}</div></div>`).join("");
+  $("#app").innerHTML = (logs || `<div class="empty">ยังไม่มีประวัติ</div>`) +
+    (state.items.length || state.logs.length
+      ? `<div style="text-align:center;margin-top:24px"><button class="btn ghost sm" id="clearBtn" style="color:var(--bad)">ล้างข้อมูลทั้งหมด</button></div>`
+      : "");
 }
 
 // ===== อีเวนต์ =====
@@ -278,31 +308,68 @@ document.addEventListener("click", async e => {
     if (it.want) await upsert({ ...state.items.find(i => i.id === it.id), want: false });
     return;
   }
-  if (t.id === "addBtn") openForm(null);
+  if (t.id === "addBtn") { openForm(null); return; }
+  if (t.id === "clearBtn") { await clearAll(); return; }
   if (t.id === "seedBtn") {
     const samples = [
-      { name: "ทิชชู่", cat: "ของใช้ในบ้าน", loc: "ตู้ใต้ซิงก์", unit: "ม้วน", qty: 6, min: 2 },
-      { name: "ไข่ไก่", cat: "อาหาร", loc: "ตู้เย็น", unit: "ฟอง", qty: 4, min: 6 },
-      { name: "นม", cat: "อาหาร", loc: "ตู้เย็น", unit: "กล่อง", qty: 1, min: 1 },
-      { name: "น้ำยาล้างจาน", cat: "ของใช้ในครัว", loc: "ซิงก์", unit: "ขวด", qty: 1, min: 1 },
-      { name: "แชมพู", cat: "ของใช้ในห้องน้ำ", loc: "ห้องน้ำ", unit: "ขวด", qty: 2, min: 1 },
-      { name: "ยาสีฟัน", cat: "ของใช้ในห้องน้ำ", loc: "ห้องน้ำ", unit: "หลอด", qty: 3, min: 1 },
-      { name: "ข้าวสาร", cat: "อาหาร", loc: "ชั้นครัว", unit: "กิโล", qty: 5, min: 3 },
-      { name: "ยาพาราเซตามอล", cat: "ยา", loc: "กล่องยา", unit: "แผง", qty: 0, min: 1, exp: "2027-03-31" },
+      { name: "ทิชชู่", icon: "🧻", cat: "ของใช้ในบ้าน", loc: "ตู้ใต้ซิงก์", unit: "ม้วน", qty: 6, min: 2 },
+      { name: "ไข่ไก่", icon: "🥚", cat: "อาหาร", loc: "ตู้เย็น", unit: "ฟอง", qty: 4, min: 6 },
+      { name: "นม", icon: "🥛", cat: "อาหาร", loc: "ตู้เย็น", unit: "กล่อง", qty: 1, min: 1 },
+      { name: "น้ำยาล้างจาน", icon: "🧽", cat: "ของใช้ในครัว", loc: "ซิงก์", unit: "ขวด", qty: 1, min: 1 },
+      { name: "แชมพู", icon: "🧴", cat: "ของใช้ในห้องน้ำ", loc: "ห้องน้ำ", unit: "ขวด", qty: 2, min: 1 },
+      { name: "ยาสีฟัน", icon: "🪥", cat: "ของใช้ในห้องน้ำ", loc: "ห้องน้ำ", unit: "หลอด", qty: 3, min: 1 },
+      { name: "ข้าวสาร", icon: "🍚", cat: "อาหาร", loc: "ชั้นครัว", unit: "กิโล", qty: 5, min: 3 },
+      { name: "ยาพาราเซตามอล", icon: "💊", cat: "ยา", loc: "กล่องยา", unit: "แผง", qty: 0, min: 1, exp: "2027-03-31" },
     ];
-    for (const s of samples) await upsert({ id: uid(), exp: "", want: false, ...s });
+    for (const s of samples) await upsert({ id: uid(), exp: "", want: false, img: "", ...s });
     return;
   }
 });
+
+// ===== รูปภาพ =====
+function shrink(file, size = 220) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const s = Math.max(size / img.width, size / img.height);
+      const w = img.width * s, h = img.height * s;
+      c.getContext("2d").drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.72));
+    };
+    img.onerror = () => reject(new Error("อ่านรูปไม่ได้"));
+    img.src = url;
+  });
+}
+let pendingImg = undefined; // undefined = ไม่เปลี่ยน, "" = ลบรูป, string = รูปใหม่
+function setPreview(src) {
+  $("#prevImg").innerHTML = src ? `<img class="thumb" src="${src}" alt="">` : "";
+  $("#rmImg").style.display = src ? "" : "none";
+}
+$("#photo").addEventListener("change", async () => {
+  const f = $("#photo").files[0];
+  if (!f) return;
+  try { pendingImg = await shrink(f); setPreview(pendingImg); }
+  catch (err) { alert(err.message); }
+});
+$("#rmImg").onclick = () => { pendingImg = ""; $("#photo").value = ""; setPreview(""); };
 
 // ===== ฟอร์ม =====
 const dlg = $("#dlg"), form = $("#form");
 let editing = null;
 function openForm(it) {
   editing = it;
+  pendingImg = undefined;
+  $("#photo").value = "";
   $("#dlgTitle").textContent = it ? "แก้ไขรายการ" : "เพิ่มของ";
   $("#delWrap").style.display = it ? "" : "none";
-  for (const k of ["name", "cat", "loc", "qty", "unit", "min", "exp"]) form.elements[k].value = it?.[k] ?? (k === "qty" ? 0 : k === "min" ? 1 : "");
+  for (const k of ["name", "cat", "loc", "qty", "unit", "min", "exp", "icon"]) {
+    form.elements[k].value = it?.[k] ?? (k === "qty" ? 0 : k === "min" ? 1 : "");
+  }
+  setPreview(it?.img || "");
   dlg.showModal();
 }
 form.addEventListener("submit", async e => {
@@ -315,6 +382,8 @@ form.addEventListener("submit", async e => {
     name: f.name.value.trim(), cat: f.cat.value.trim(), loc: f.loc.value.trim(),
     qty: Math.max(0, Number(f.qty.value) || 0), unit: f.unit.value.trim(),
     min: Math.max(0, Number(f.min.value) || 0), exp: f.exp.value || "",
+    icon: f.icon.value.trim(),
+    img: pendingImg !== undefined ? pendingImg : (editing?.img || ""),
     want: editing?.want ?? false,
   };
   await upsert(item);
