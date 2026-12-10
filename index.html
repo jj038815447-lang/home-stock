@@ -87,6 +87,8 @@
       <div class="grow"><label>ไอคอน (อีโมจิ)</label><input name="icon" placeholder="🧻" maxlength="4"></div>
       <div class="grow"><label>รูปภาพ</label><input type="file" id="photo" accept="image/*"></div>
     </div>
+    <label>ลิงก์สินค้า (Shopee หรือเว็บอื่น)</label>
+    <input name="link" placeholder="วางลิงก์ที่นี่ แอปจะดึงชื่อจากลิงก์ให้">
     <div class="preview" id="prevWrap">
       <div id="prevImg"></div>
       <button class="btn ghost sm" type="button" id="rmImg" style="display:none">ลบรูป</button>
@@ -256,7 +258,7 @@ function renderStock(cats) {
           ${thumb(it)}
           <div class="grow" data-edit="${it.id}" style="cursor:pointer">
             <div class="name">${esc(it.name)}</div>
-            <div class="meta">${esc(it.loc || "")}${it.loc && it.cat ? " · " : ""}${esc(it.cat || "")}</div>
+            <div class="meta">${esc(it.loc || "")}${it.loc && it.cat ? " · " : ""}${esc(it.cat || "")}${safeLink(it.link) ? ` · <a href="${esc(it.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">ลิงก์สินค้า</a>` : ""}</div>
             <div style="margin-top:4px">
               ${needsBuy(it) ? `<span class="tag bad">ต้องซื้อ</span>` : ""}${expTag(it)}${runOutTag(it)}
             </div>
@@ -357,16 +359,30 @@ $("#photo").addEventListener("change", async () => {
 });
 $("#rmImg").onclick = () => { pendingImg = ""; $("#photo").value = ""; setPreview(""); };
 
+// ===== ลิงก์สินค้า =====
+function safeLink(u) { return typeof u === "string" && /^https:\/\//.test(u.trim()) ? u.trim() : ""; }
+// ดึงชื่อจากส่วนท้ายของ URL เช่น Rejoice-Shampoo-3-in-1-...-i.3045954.26184274105
+function nameFromLink(u) {
+  try {
+    const last = decodeURIComponent(new URL(u).pathname.split("/").filter(Boolean).pop() || "");
+    return last.replace(/-i\.\d+\.\d+$/, "").replace(/-/g, " ").replace(/(\d+) (\d+)/g, "$1-$2").replace(/\s+/g, " ").trim();
+  } catch { return ""; }
+}
+
 // ===== ฟอร์ม =====
 const dlg = $("#dlg"), form = $("#form");
 let editing = null;
+form.elements.link.addEventListener("change", () => {
+  const link = form.elements.link.value.trim();
+  if (!form.elements.name.value.trim() && safeLink(link)) form.elements.name.value = nameFromLink(link);
+});
 function openForm(it) {
   editing = it;
   pendingImg = undefined;
   $("#photo").value = "";
   $("#dlgTitle").textContent = it ? "แก้ไขรายการ" : "เพิ่มของ";
   $("#delWrap").style.display = it ? "" : "none";
-  for (const k of ["name", "cat", "loc", "qty", "unit", "min", "exp", "icon"]) {
+  for (const k of ["name", "cat", "loc", "qty", "unit", "min", "exp", "icon", "link"]) {
     form.elements[k].value = it?.[k] ?? (k === "qty" ? 0 : k === "min" ? 1 : "");
   }
   setPreview(it?.img || "");
@@ -383,6 +399,7 @@ form.addEventListener("submit", async e => {
     qty: Math.max(0, Number(f.qty.value) || 0), unit: f.unit.value.trim(),
     min: Math.max(0, Number(f.min.value) || 0), exp: f.exp.value || "",
     icon: f.icon.value.trim(),
+    link: safeLink(f.link.value.trim()),
     img: pendingImg !== undefined ? pendingImg : (editing?.img || ""),
     want: editing?.want ?? false,
   };
