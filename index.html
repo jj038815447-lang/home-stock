@@ -239,7 +239,7 @@ function renderStock(cats) {
           <div class="qty">${it.qty}<small>${esc(it.unit || "")}</small></div>
           <button class="btn round" data-chg="${it.id}" data-d="1" aria-label="เติม">+</button>
         </div>
-      </div>`).join("") : `<div class="empty">ยังไม่มีของ กด + เพื่อเพิ่ม</div>`}`;
+      </div>`).join("") : `<div class="empty">ยังไม่มีของ กด + เพื่อเพิ่ม<br><br><button class="btn ghost" id="seedBtn">ใส่ข้อมูลตัวอย่าง</button></div>`}`;
   $("#search").oninput = e => { q = e.target.value; renderStock(cats); $("#search").focus(); };
 }
 
@@ -279,6 +279,20 @@ document.addEventListener("click", async e => {
     return;
   }
   if (t.id === "addBtn") openForm(null);
+  if (t.id === "seedBtn") {
+    const samples = [
+      { name: "ทิชชู่", cat: "ของใช้ในบ้าน", loc: "ตู้ใต้ซิงก์", unit: "ม้วน", qty: 6, min: 2 },
+      { name: "ไข่ไก่", cat: "อาหาร", loc: "ตู้เย็น", unit: "ฟอง", qty: 4, min: 6 },
+      { name: "นม", cat: "อาหาร", loc: "ตู้เย็น", unit: "กล่อง", qty: 1, min: 1 },
+      { name: "น้ำยาล้างจาน", cat: "ของใช้ในครัว", loc: "ซิงก์", unit: "ขวด", qty: 1, min: 1 },
+      { name: "แชมพู", cat: "ของใช้ในห้องน้ำ", loc: "ห้องน้ำ", unit: "ขวด", qty: 2, min: 1 },
+      { name: "ยาสีฟัน", cat: "ของใช้ในห้องน้ำ", loc: "ห้องน้ำ", unit: "หลอด", qty: 3, min: 1 },
+      { name: "ข้าวสาร", cat: "อาหาร", loc: "ชั้นครัว", unit: "กิโล", qty: 5, min: 3 },
+      { name: "ยาพาราเซตามอล", cat: "ยา", loc: "กล่องยา", unit: "แผง", qty: 0, min: 1, exp: "2027-03-31" },
+    ];
+    for (const s of samples) await upsert({ id: uid(), exp: "", want: false, ...s });
+    return;
+  }
 });
 
 // ===== ฟอร์ม =====
