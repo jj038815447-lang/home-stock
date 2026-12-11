@@ -427,6 +427,9 @@ const THAI = [
   ["milk can", "นม", "🥛", "อาหาร"],
   ["water bottle", "ขวดน้ำ", "🧴", "ของใช้ในบ้าน"],
   ["shampoo", "แชมพู", "🧴", "ของใช้ในห้องน้ำ"],
+  ["hair spray", "แชมพู/ผลิตภัณฑ์ผม", "🧴", "ของใช้ในห้องน้ำ"],
+  ["lotion", "โลชั่น/ครีม", "🧴", "ของใช้ในห้องน้ำ"],
+  ["sunscreen", "ครีมกันแดด", "🧴", "ของใช้ในห้องน้ำ"],
   ["soap", "สบู่", "🧼", "ของใช้ในห้องน้ำ"],
   ["toothbrush", "แปรงสีฟัน", "🪥", "ของใช้ในห้องน้ำ"],
   ["sponge", "ฟองน้ำ", "🧽", "ของใช้ในครัว"],
@@ -493,7 +496,7 @@ async function runAI() {
     const img = new Image();
     img.src = src;
     await img.decode();
-    const preds = await model.classify(img, 3);
+    const preds = await model.classify(img, 5);
     aiResults = preds.map(p => ({ label: p.className.split(",")[0].trim(), prob: p.probability, ...thaiFor(p.className) }));
     renderAI(aiResults.length ? "AI คิดว่าน่าจะเป็น (แตะเพื่อใช้ชื่อนี้):" : "AI ไม่แน่ใจ ลองถ่ายใหม่ให้เห็นสินค้าชัด ๆ");
   } catch (err) {
