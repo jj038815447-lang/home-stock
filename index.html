@@ -415,10 +415,10 @@ function setPreview(src) {
 $("#photo").addEventListener("change", async () => {
   const f = $("#photo").files[0];
   if (!f) return;
-  try { pendingImg = await shrink(f); setPreview(pendingImg); }
+  try { pendingFile = f; pendingImg = await shrink(f); setPreview(pendingImg); }
   catch (err) { alert(err.message); }
 });
-$("#rmImg").onclick = () => { pendingImg = ""; $("#photo").value = ""; setPreview(""); };
+$("#rmImg").onclick = () => { pendingImg = ""; pendingFile = null; $("#photo").value = ""; setPreview(""); };
 
 // ===== AI ดูรูป (รันในเบราว์เซอร์ ฟรี ไม่ต้องมีเซิร์ฟเวอร์) =====
 const THAI = [
@@ -453,6 +453,7 @@ const THAI = [
 ];
 let aiResults = [];
 let ocrText = "";
+let pendingFile = null; // ไฟล์ต้นฉบับความละเอียดเต็ม ใช้ตอนอ่านตัวหนังสือ
 let modelPromise = null;
 // โหลด TensorFlow.js กับ MobileNet แบบ script ธรรมดา เพื่อให้ใช้ tf ตัวเดียวกัน
 function addScript(src) {
@@ -512,7 +513,7 @@ async function runAI() {
   }
 }
 async function runOCR() {
-  const src = pendingImg || $("#prevImg img")?.src;
+  const src = pendingFile ? URL.createObjectURL(pendingFile) : ($("#prevImg img")?.src || pendingImg);
   if (!src) return;
   ocrText = "";
   renderAI("กำลังอ่านตัวหนังสือจากรูป (ครั้งแรกโหลดข้อมูลภาษาไทยนานหน่อย)...");
@@ -556,6 +557,7 @@ function openForm(it) {
   pendingImg = undefined;
   aiResults = [];
   ocrText = "";
+  pendingFile = null;
   $("#photo").value = "";
   $("#dlgTitle").textContent = it ? "แก้ไขรายการ" : "เพิ่มของ";
   $("#delWrap").style.display = it ? "" : "none";
