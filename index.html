@@ -369,6 +369,8 @@ document.addEventListener("click", async e => {
   if (t.id === "addBtn") { openForm(null); return; }
   if (t.id === "clearBtn") { await clearAll(); return; }
   if (t.id === "aiBtn") { await runAI(); return; }
+  if (t.id === "ocrBtn") { await runOCR(); return; }
+  if (t.dataset.ocr === "use") { form.elements.name.value = ocrText.slice(0, 80); renderAI("ใส่ชื่อจากฉลากแล้ว ตรวจแก้ได้ก่อนบันทึก"); return; }
   if (t.dataset.ai !== undefined) { applyAI(Number(t.dataset.ai)); return; }
   if (t.id === "seedBtn") {
     const samples = [
@@ -450,6 +452,7 @@ const THAI = [
   ["box", "กล่อง", "📦", ""],
 ];
 let aiResults = [];
+let ocrText = "";
 let modelPromise = null;
 // โหลด TensorFlow.js กับ MobileNet แบบ script ธรรมดา เพื่อให้ใช้ tf ตัวเดียวกัน
 function addScript(src) {
@@ -481,7 +484,12 @@ function thaiFor(label) {
 function renderAI(msg = "") {
   const has = !!$("#prevImg img");
   $("#aiBox").innerHTML = has ? `
-    <div style="margin-top:8px"><button class="btn ghost sm" type="button" id="aiBtn">🔍 ให้ AI ช่วยดูรูป</button></div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap">
+      <button class="btn ghost sm" type="button" id="aiBtn">🔍 ให้ AI ช่วยดูรูป</button>
+      <button class="btn ghost sm" type="button" id="ocrBtn">🔤 อ่านตัวหนังสือบนฉลาก</button>
+    </div>
+    ${ocrText ? `<div class="meta" style="margin-top:6px">ตัวหนังสือที่อ่านได้: ${esc(ocrText)}</div>
+      <div class="chips" style="margin-top:6px"><button class="chip" type="button" data-ocr="use">ใช้เป็นชื่อ</button><a class="chip" href="https://www.google.com/search?q=${encodeURIComponent(ocrText)}" target="_blank" rel="noopener">ค้นใน Google</a></div>` : ""}
     ${msg ? `<div class="meta" style="margin-top:6px">${esc(msg)}</div>` : ""}
     <div class="chips" style="margin-top:6px">${aiResults.map((r, i) =>
       `<button class="chip" type="button" data-ai="${i}">${esc(r.icon || "🔹")} ${esc(r.th || r.label)} · ${Math.round(r.prob * 100)}%</button>`).join("")}</div>` : "";
@@ -501,6 +509,20 @@ async function runAI() {
     renderAI(aiResults.length ? "AI คิดว่าน่าจะเป็น (แตะเพื่อใช้ชื่อนี้):" : "AI ไม่แน่ใจ ลองถ่ายใหม่ให้เห็นสินค้าชัด ๆ");
   } catch (err) {
     renderAI("วิเคราะห์ไม่ได้: " + err.message);
+  }
+}
+async function runOCR() {
+  const src = pendingImg || $("#prevImg img")?.src;
+  if (!src) return;
+  ocrText = "";
+  renderAI("กำลังอ่านตัวหนังสือจากรูป (ครั้งแรกโหลดข้อมูลภาษาไทยนานหน่อย)...");
+  try {
+    if (!window.Tesseract) await addScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+    const r = await Tesseract.recognize(src, "tha+eng");
+    ocrText = r.data.text.split("\n").map(s => s.trim()).filter(s => s.length >= 3).slice(0, 6).join(" ").slice(0, 120);
+    renderAI(ocrText ? "อ่านได้แล้ว ใช้เป็นชื่อหรือค้นใน Google ได้เลย" : "อ่านตัวหนังสือไม่ได้ ลองถ่ายให้ฉลากชัดและตรงกลางรูป");
+  } catch (err) {
+    renderAI("อ่านไม่ได้: " + err.message);
   }
 }
 function applyAI(i) {
@@ -533,6 +555,7 @@ function openForm(it) {
   editing = it;
   pendingImg = undefined;
   aiResults = [];
+  ocrText = "";
   $("#photo").value = "";
   $("#dlgTitle").textContent = it ? "แก้ไขรายการ" : "เพิ่มของ";
   $("#delWrap").style.display = it ? "" : "none";
