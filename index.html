@@ -448,11 +448,24 @@ const THAI = [
 ];
 let aiResults = [];
 let modelPromise = null;
+// โหลด TensorFlow.js กับ MobileNet แบบ script ธรรมดา เพื่อให้ใช้ tf ตัวเดียวกัน
+function addScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("โหลดไฟล์โมเดลไม่ได้ (ตรวจการเชื่อมอินเทอร์เน็ต)"));
+    document.head.appendChild(s);
+  });
+}
 function loadModel() {
   if (!modelPromise) {
-    modelPromise = import("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/+esm")
-      .then(m => m.load({ version: 2, alpha: 1.0 }))
-      .catch(e => { modelPromise = null; throw e; });
+    modelPromise = (async () => {
+      if (!window.tf) await addScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js");
+      if (!window.mobilenet) await addScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js");
+      await tf.ready();
+      return mobilenet.load({ version: 2, alpha: 1.0 });
+    })().catch(e => { modelPromise = null; throw e; });
   }
   return modelPromise;
 }
