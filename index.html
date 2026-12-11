@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ของในบ้าน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#f6f5f2;--card:#fff;--ink:#222;--mut:#777;--line:#e5e2dc;--pri:#2f7d5b;--warn:#c77700;--bad:#c23b3b}
+  :root{--bg:#f3eee4;--card:#fffdf8;--ink:#2b2620;--mut:#8a8172;--line:#e2d9c6;--pri:#4d5b3a;--warn:#a86a14;--bad:#a84a36}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Sarabun","Noto Sans Thai",sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+  body{margin:0;font-family:"Noto Sans Thai",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
   header{position:sticky;top:0;background:var(--pri);color:#fff;padding:12px 14px;z-index:5}
   header h1{margin:0;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
   header small{opacity:.85;font-weight:400}
@@ -20,10 +23,10 @@
   .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
   .chip{white-space:nowrap;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:14px}
   .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
   .row{display:flex;align-items:center;gap:10px}
   .grow{flex:1;min-width:0}
-  .thumb{width:52px;height:52px;border-radius:12px;object-fit:cover;background:#eef4f0;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+  .thumb{width:52px;height:52px;border-radius:12px;object-fit:cover;background:#ebe4d4;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
   .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .meta{font-size:13px;color:var(--mut);margin-top:2px}
   .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;margin-right:4px;background:#eee}
@@ -33,7 +36,7 @@
   .qty small{display:block;font-size:11px;color:var(--mut);font-weight:400}
   .btn{border:0;border-radius:10px;padding:10px 14px;font-size:16px;background:var(--pri);color:#fff;cursor:pointer}
   .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
-  .btn.round{width:46px;height:46px;padding:0;font-size:22px;border-radius:50%;background:#eef4f0;color:var(--pri)}
+  .btn.round{width:46px;height:46px;padding:0;font-size:22px;border-radius:50%;background:#e9e3d3;color:var(--pri)}
   .btn.round.minus{background:#fbeeee;color:var(--bad)}
   .btn.sm{padding:6px 10px;font-size:13px}
   .empty{text-align:center;color:var(--mut);padding:30px 10px}
@@ -46,15 +49,15 @@
   .who{color:var(--mut);font-size:12px}
   .login{text-align:center;padding:40px 16px}
   .board{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
-  .col{flex:0 0 80%;max-width:300px;border-radius:14px;padding:10px;scroll-snap-align:start;background:#ecebe6;min-height:120px}
-  .col.out{background:#fbe6e6}
-  .col.low{background:#fff1d9}
-  .col.ok{background:#e4f2ea}
+  .col{flex:0 0 80%;max-width:300px;border-radius:16px;padding:10px;scroll-snap-align:start;background:#ebe4d4;min-height:120px}
+  .col.out{background:#f3dfd6}
+  .col.low{background:#f5e8cc}
+  .col.ok{background:#e2e8d4}
   .col h4{margin:2px 2px 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
   .col h4 span:last-child{background:rgba(0,0,0,.08);border-radius:99px;padding:1px 9px;font-size:13px}
   .mini{background:#fff;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
   .mini .thumb{width:40px;height:40px;font-size:20px;border-radius:10px}
-  .btn.tiny{width:34px;height:34px;padding:0;font-size:18px;border-radius:50%;background:#eef4f0;color:var(--pri);flex:none}
+  .btn.tiny{width:34px;height:34px;padding:0;font-size:18px;border-radius:50%;background:#e9e3d3;color:var(--pri);flex:none}
   .btn.tiny.minus{background:#fbeeee;color:var(--bad)}
   .preview{display:flex;align-items:center;gap:10px;margin-top:8px}
   .preview img.thumb{width:72px;height:72px}
@@ -63,7 +66,7 @@
 <body>
 
 <header>
-  <h1><span>🏠 ของในบ้าน</span><small id="who"></small></h1>
+  <h1><span>ของในบ้าน</span><small id="who"></small></h1>
   <nav>
     <button data-view="stock" class="on">ของในบ้าน</button>
     <button data-view="buy">ต้องซื้อ</button>
@@ -248,8 +251,8 @@ const thumb = it => it.img
 // ===== บอร์ดแบบ kanban =====
 function toolbar() {
   return `<div class="chips" style="margin-bottom:4px">
-    <button class="chip ${layout === "list" ? "on" : ""}" data-layout="list">📋 รายการ</button>
-    <button class="chip ${layout === "board" ? "on" : ""}" data-layout="board">🗂 บอร์ด</button>
+    <button class="chip ${layout === "list" ? "on" : ""}" data-layout="list">รายการ</button>
+    <button class="chip ${layout === "board" ? "on" : ""}" data-layout="board">บอร์ด</button>
     ${layout === "board" ? `
       <button class="chip ${groupBy === "status" ? "on" : ""}" data-group="status">ตามสถานะ</button>
       <button class="chip ${groupBy === "loc" ? "on" : ""}" data-group="loc">ตามที่เก็บ</button>` : ""}
@@ -336,12 +339,12 @@ function renderBuy() {
       <input type="number" min="1" value="${suggest}" data-buyqty="${it.id}" style="width:70px">
       <button class="btn sm" data-bought="${it.id}">ซื้อแล้ว</button>
     </div></div>`;
-  }).join("") : `<div class="empty">ไม่มีของที่ต้องซื้อ 🎉</div>`;
+  }).join("") : `<div class="empty">ไม่มีของที่ต้องซื้อ</div>`;
 }
 
 function renderLog() {
   const logs = state.logs.slice(0, 100).map(l => `
-    <div class="log">${l.delta > 0 ? "➕" : "➖"} <b>${esc(l.name)}</b> ${l.delta > 0 ? "+" : ""}${l.delta}
+    <div class="log">${l.delta > 0 ? "+" : "−"} <b>${esc(l.name)}</b> ${l.delta > 0 ? "+" : ""}${l.delta}
       <div class="who">${esc(l.who)} · ${new Date(l.at).toLocaleString("th-TH")}</div></div>`).join("");
   $("#app").innerHTML = (logs || `<div class="empty">ยังไม่มีประวัติ</div>`) +
     (state.items.length || state.logs.length
@@ -486,8 +489,8 @@ function renderAI(msg = "") {
   const has = !!$("#prevImg img");
   $("#aiBox").innerHTML = has ? `
     <div class="row" style="margin-top:8px;flex-wrap:wrap">
-      <button class="btn ghost sm" type="button" id="aiBtn">🔍 ให้ AI ช่วยดูรูป</button>
-      <button class="btn ghost sm" type="button" id="ocrBtn">🔤 อ่านตัวหนังสือบนฉลาก</button>
+      <button class="btn ghost sm" type="button" id="aiBtn">ให้ AI ดูรูป</button>
+      <button class="btn ghost sm" type="button" id="ocrBtn">อ่านตัวหนังสือบนฉลาก</button>
     </div>
     ${ocrText ? `<div class="meta" style="margin-top:6px">ตัวหนังสือที่อ่านได้: ${esc(ocrText)}</div>
       <div class="chips" style="margin-top:6px"><button class="chip" type="button" data-ocr="use">ใช้เป็นชื่อ</button><a class="chip" href="https://www.google.com/search?q=${encodeURIComponent(ocrText)}" target="_blank" rel="noopener">ค้นใน Google</a></div>` : ""}
