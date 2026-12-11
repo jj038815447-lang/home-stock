@@ -104,6 +104,7 @@
       <div id="prevImg"></div>
       <button class="btn ghost sm" type="button" id="rmImg" style="display:none">ลบรูป</button>
     </div>
+    <div id="aiBox"></div>
     <datalist id="cats"></datalist>
     <div class="actions">
       <button class="btn ghost" value="cancel" type="submit" formnovalidate>ยกเลิก</button>
@@ -367,6 +368,8 @@ document.addEventListener("click", async e => {
   if (t.dataset.group) { groupBy = t.dataset.group; localStorage.setItem("groupBy", groupBy); render(); return; }
   if (t.id === "addBtn") { openForm(null); return; }
   if (t.id === "clearBtn") { await clearAll(); return; }
+  if (t.id === "aiBtn") { await runAI(); return; }
+  if (t.dataset.ai !== undefined) { applyAI(Number(t.dataset.ai)); return; }
   if (t.id === "seedBtn") {
     const samples = [
       { name: "ทิชชู่", icon: "🧻", cat: "ของใช้ในบ้าน", loc: "ตู้ใต้ซิงก์", unit: "ม้วน", qty: 6, min: 2 },
@@ -405,6 +408,7 @@ let pendingImg = undefined; // undefined = ไม่เปลี่ยน, "" = 
 function setPreview(src) {
   $("#prevImg").innerHTML = src ? `<img class="thumb" src="${src}" alt="">` : "";
   $("#rmImg").style.display = src ? "" : "none";
+  renderAI();
 }
 $("#photo").addEventListener("change", async () => {
   const f = $("#photo").files[0];
@@ -413,6 +417,84 @@ $("#photo").addEventListener("change", async () => {
   catch (err) { alert(err.message); }
 });
 $("#rmImg").onclick = () => { pendingImg = ""; $("#photo").value = ""; setPreview(""); };
+
+// ===== AI ดูรูป (รันในเบราว์เซอร์ ฟรี ไม่ต้องมีเซิร์ฟเวอร์) =====
+const THAI = [
+  ["soap dispenser", "ปั๊มสบู่/ครีม", "🧴", "ของใช้ในห้องน้ำ"],
+  ["pill bottle", "ขวดยา", "💊", "ยา"],
+  ["toilet tissue", "ทิชชู่", "🧻", "ของใช้ในบ้าน"],
+  ["toilet paper", "ทิชชู่", "🧻", "ของใช้ในบ้าน"],
+  ["milk can", "นม", "🥛", "อาหาร"],
+  ["water bottle", "ขวดน้ำ", "🧴", "ของใช้ในบ้าน"],
+  ["shampoo", "แชมพู", "🧴", "ของใช้ในห้องน้ำ"],
+  ["soap", "สบู่", "🧼", "ของใช้ในห้องน้ำ"],
+  ["toothbrush", "แปรงสีฟัน", "🪥", "ของใช้ในห้องน้ำ"],
+  ["sponge", "ฟองน้ำ", "🧽", "ของใช้ในครัว"],
+  ["frying pan", "กระทะ", "🍳", "ของใช้ในครัว"],
+  ["spatula", "ตะหลิว", "🥄", "ของใช้ในครัว"],
+  ["egg", "ไข่", "🥚", "อาหาร"],
+  ["banana", "กล้วย", "🍌", "อาหาร"],
+  ["orange", "ส้ม", "🍊", "อาหาร"],
+  ["lemon", "มะนาว", "🍋", "อาหาร"],
+  ["apple", "แอปเปิล", "🍎", "อาหาร"],
+  ["broccoli", "บรอกโคลี", "🥦", "อาหาร"],
+  ["carrot", "แครอต", "🥕", "อาหาร"],
+  ["bread", "ขนมปัง", "🍞", "อาหาร"],
+  ["rice", "ข้าว", "🍚", "อาหาร"],
+  ["can", "กระป๋อง", "🥫", "อาหาร"],
+  ["bottle", "ขวด", "🍾", ""],
+  ["cardboard box", "กล่องกระดาษ", "📦", ""],
+  ["box", "กล่อง", "📦", ""],
+];
+let aiResults = [];
+let modelPromise = null;
+function loadModel() {
+  if (!modelPromise) {
+    modelPromise = import("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/+esm")
+      .then(m => m.load({ version: 2, alpha: 1.0 }))
+      .catch(e => { modelPromise = null; throw e; });
+  }
+  return modelPromise;
+}
+function thaiFor(label) {
+  for (const [key, th, icon, cat] of THAI) {
+    if (new RegExp(`\\b${key}\\b`, "i").test(label)) return { th, icon, cat };
+  }
+  return {};
+}
+function renderAI(msg = "") {
+  const has = !!$("#prevImg img");
+  $("#aiBox").innerHTML = has ? `
+    <div style="margin-top:8px"><button class="btn ghost sm" type="button" id="aiBtn">🔍 ให้ AI ช่วยดูรูป</button></div>
+    ${msg ? `<div class="meta" style="margin-top:6px">${esc(msg)}</div>` : ""}
+    <div class="chips" style="margin-top:6px">${aiResults.map((r, i) =>
+      `<button class="chip" type="button" data-ai="${i}">${esc(r.icon || "🔹")} ${esc(r.th || r.label)} · ${Math.round(r.prob * 100)}%</button>`).join("")}</div>` : "";
+}
+async function runAI() {
+  const src = pendingImg || $("#prevImg img")?.src;
+  if (!src) return;
+  aiResults = [];
+  renderAI("กำลังวิเคราะห์รูป (ครั้งแรกจะโหลดโมเดลนานหน่อย)...");
+  try {
+    const model = await loadModel();
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const preds = await model.classify(img, 3);
+    aiResults = preds.map(p => ({ label: p.className.split(",")[0].trim(), prob: p.probability, ...thaiFor(p.className) }));
+    renderAI(aiResults.length ? "AI คิดว่าน่าจะเป็น (แตะเพื่อใช้ชื่อนี้):" : "AI ไม่แน่ใจ ลองถ่ายใหม่ให้เห็นสินค้าชัด ๆ");
+  } catch (err) {
+    renderAI("วิเคราะห์ไม่ได้: " + err.message);
+  }
+}
+function applyAI(i) {
+  const r = aiResults[i];
+  if (!r) return;
+  form.elements.name.value = r.th || r.label;
+  if (r.icon) form.elements.icon.value = r.icon;
+  if (r.cat && !form.elements.cat.value) form.elements.cat.value = r.cat;
+  renderAI(`ใส่ "${r.th || r.label}" ในชื่อแล้ว ตรวจแก้ได้ก่อนบันทึก`);
+}
 
 // ===== ลิงก์สินค้า =====
 function safeLink(u) { return typeof u === "string" && /^https:\/\//.test(u.trim()) ? u.trim() : ""; }
@@ -434,6 +516,7 @@ form.elements.link.addEventListener("change", () => {
 function openForm(it) {
   editing = it;
   pendingImg = undefined;
+  aiResults = [];
   $("#photo").value = "";
   $("#dlgTitle").textContent = it ? "แก้ไขรายการ" : "เพิ่มของ";
   $("#delWrap").style.display = it ? "" : "none";
